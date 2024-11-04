@@ -1,4 +1,4 @@
-import { getLocalToken, setLocalToken } from '@/utils/auth'
+import { getLocalToken, removeLocalToken, setLocalToken } from '@/utils/auth'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
@@ -11,5 +11,12 @@ export const useUserStore = defineStore('hm-user', () => {
     // 本地存一份
     setLocalToken(t)
   }
-  return { token, setToken }
+
+  const clearUserInfo = ()=> {
+    // 清除Token
+    token.value = ''
+    removeLocalToken()
+  }
+
+  return { token, setToken, clearUserInfo }
 })

@@ -7,6 +7,8 @@ import './styles/index.scss'
 
 import { createPinia } from 'pinia'
 import router from './router'
+// 注意：在router引入之后引入
+import './permission'
 
 const app = createApp(App)
 
