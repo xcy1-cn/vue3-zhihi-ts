@@ -1,14 +1,29 @@
 <script setup lang="ts">
 import { loginAPI } from '@/apis/user';
+import { FORMDATA_KEY } from '@/constants';
+import { useUserStore } from '@/stores/user';
 import type { FormInstance } from 'element-plus';
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+
 
 // 1. 数据
 const formData = ref({
-  username: 'demo',
-  password: 'Hmzs%001',
-  remember: ''
+  username: '',
+  password: '',
+  remember: false
 }) 
+
+onMounted(()=>{
+  const jsonStr = localStorage.getItem(FORMDATA_KEY)
+  if(jsonStr !== null){
+    const userPassObj = JSON.parse(jsonStr)
+    if (userPassObj) {
+      formData.value = userPassObj
+    }
+  }
+})
 
 // 2. 校验规则
 const rules = {
@@ -22,12 +37,23 @@ const rules = {
 
 // 3. 登录
 const form = ref<FormInstance | undefined>()
+const router = useRouter()
+const store = useUserStore()
 const doLogin = ()=> {
   form.value!.validate(async (valid) => {
     if (valid) {
      const {username, password} = formData.value
      const res =  await loginAPI({username, password})
-     console.log(res.data);
+
+      // 确保登录流程ok后，并且账号密码正确的
+      if (formData.value.remember) {
+        localStorage.setItem(FORMDATA_KEY, JSON.stringify(formData.value))
+      } else {
+        localStorage.removeItem(FORMDATA_KEY)
+      }
+
+     store.setToken(res.data.token)
+     router.replace('/')
     }
   })
 }
@@ -48,7 +74,7 @@ const doLogin = ()=> {
         </el-form-item>
 
         <el-form-item prop="remember">
-          <el-checkbox v-model="formData.remember">记住我</el-checkbox>
+          <el-checkbox v-model="formData.remember" label="记住我"></el-checkbox>
         </el-form-item>
 
         <el-form-item>
