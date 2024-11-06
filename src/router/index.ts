@@ -70,7 +70,7 @@ export const routes: RouteRecordRaw[] = [
         path: 'rule',
         component: () => import('@/views/car/CarRule.vue'),
         meta: { title: '计费规则管理', permission: 'parking:rule' },
-      },
+      }
     ],
   },
   {
@@ -121,6 +121,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { title: '员工管理', permission: 'sys:user' },
       },
     ],
+  },
+  // 新增月卡管理页
+  {
+    path: '/cardAdd',
+    component: () => import('@/views/car/AddCard.vue'),
+    meta: { hidden: true },
   },
   {
     path: '/:pathMatch(.*)*',
