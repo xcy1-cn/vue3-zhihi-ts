@@ -129,6 +129,10 @@ export const routes: RouteRecordRaw[] = [
     meta: { hidden: true },
   },
   {
+    path: '/exterpriseAdd',
+    component: () => import('@/views/park/AddEnterprise.vue')
+  },
+  {
     path: '/:pathMatch(.*)*',
     component: () => import('@/views/NotFound.vue'),
     meta: { hidden: true },
