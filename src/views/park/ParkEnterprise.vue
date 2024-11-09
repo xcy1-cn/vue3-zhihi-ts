@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { createRentAPI, delEnterpriseAPI, getEnterpriseListAPI, getRentBuildListAPI, uploadAPI } from '@/apis/enterprise';
+import { createRentAPI, delEnterpriseAPI, getEnterpriseListAPI, getRentBuildListAPI, getRentListAPI, uploadAPI } from '@/apis/enterprise';
 import type { Enterprise, EnterpriseListParams } from '@/types/enterprise';
 import { ElMessage, ElMessageBox, type FormRules, type UploadRawFile, type UploadRequestOptions } from 'element-plus';
 import { ref } from 'vue';
@@ -16,7 +16,12 @@ const params = ref<EnterpriseListParams>({
 
 const getExterpriseList = async () => {
   const res = await getEnterpriseListAPI(params.value)
-  exterpriseList.value = res.data?.rows
+  exterpriseList.value = res.data?.rows.map((item) => {
+    return {
+      ...item,
+      rentList: [] // 每一行补充存放合同的列表
+    }
+  })
   total.value = res.data?.total
 }
 getExterpriseList()
@@ -153,6 +158,58 @@ const confirmAdd = ()=>{
     }
   })
 }
+
+// 只有展开时获取数据并绑定
+// row: 当前展开那行表格的数据对象
+// rows：当前已展开的所有行表格的数据对象的集合
+const expandRowKeys = ref<string[]>([])
+const expandHandle = async (row: any, rows: any[])=>{
+  console.log(row, rows);
+
+  // // rows 中包含当前展开行数据，说明是展开状态
+  const isExpend = rows.find(item => item.id === row.id)
+  // 因为展开/关闭都会触发此事件函数，做个判断只有展开时获取数据
+  if (isExpend) {
+    const res = await getRentListAPI(row.id)
+    res.data.forEach(obj => {
+      row.rentList.push(obj)
+    })
+    expandRowKeys.value.push(row.id)
+  } else {
+    // 关闭时，把当前行的合同列表清空，防止下次打开时不断 push 叠加
+    row.rentList.splice(0)
+    expandRowKeys.value = expandRowKeys.value.filter(value => value !== row.id)
+  }
+}
+
+// 格式化 tag 类型
+const formatInfoType = (status: number) => {
+  switch (status) {
+    case 0:
+      return 'warning';
+    case 1:
+      return 'success';
+    case 2:
+      return 'info';
+    case 3:
+      return 'danger';
+  }
+}
+
+// 格式化 status
+const formatStatus = (type: number) => {
+  switch (type) {
+    case 0:
+      return '待生效';
+    case 1:
+      return '生效中';
+    case 2:
+      return '已到期';
+    case 3:
+      return '已退租';
+  }
+};
+
 </script>
 
 <template>
@@ -168,7 +225,31 @@ const confirmAdd = ()=>{
     </div>
     <!-- 表格区域 -->
     <div class="table">
-      <el-table style="width: 100%" :data="exterpriseList">
+      <el-table style="width: 100%" :data="exterpriseList" @expand-change="expandHandle" row-key="id"
+        :expand-row-keys="expandRowKeys">
+        <!-- 新增：展开部分 -->
+        <el-table-column type="expand">
+          <template #default="{ row }">
+            <el-table :data="row.rentList">
+              <el-table-column align="center" label="租赁楼宇" width="320" prop="buildingName" />
+              <el-table-column align="center" label="租赁起始时间" prop="startTime" />
+              <el-table-column align="center" label="合同状态">
+                <template #default="scope">
+                  <el-tag :type="formatInfoType(scope.row.status)">
+                    {{ formatStatus(scope.row.status) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column align="center" label="操作" width="250">
+                <template #default>
+                  <el-button size="small" type="text">续租</el-button>
+                  <el-button size="small" type="text">退租</el-button>
+                  <el-button size="small" type="text">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </template>
+        </el-table-column>
         <el-table-column align="center" type="index" label="序号" width="120" />
         <el-table-column align="center" label="企业名称" width="320" prop="name" />
         <el-table-column align="center" label="联系人" prop="contact" />

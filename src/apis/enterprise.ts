@@ -1,4 +1,4 @@
-import type { EnterpriseDetail, EnterpriseFile, EnterpriseListData, EnterpriseListParams, EnterpriseParams, Industry, Rent } from '@/types/enterprise'
+import type { Datum, EnterpriseDetail, EnterpriseFile, EnterpriseListData, EnterpriseListParams, EnterpriseParams, Industry, Rent } from '@/types/enterprise'
 import { request } from '@/utils/reuqest'
 
 /**
@@ -82,4 +82,14 @@ export const getRentBuildListAPI = () => {
  */
 export const  createRentAPI = (data: Rent) => {
   return request('/park/enterprise/rent', 'POST', data)
+}
+
+
+/**
+ * 获取企业下合同列表
+ * @param {*} id
+ * @returns
+ */
+export const getRentListAPI = (id: string) => {
+  return request<Datum[]>(`/park/enterprise/rent/${id}`)
 }

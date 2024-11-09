@@ -211,3 +211,36 @@ export interface Rent {
     enterpriseId?: string;
     type?: number
 }
+
+
+export interface Datum {
+    /**
+     * 租赁结束时间
+     */
+    endTime: string;
+    /**
+     * 是否可以退租
+     */
+    exitFlag: number;
+    /**
+     * 租赁主键
+     */
+    id: string;
+    /**
+     * 楼宇名称
+     */
+    name: string;
+    /**
+     * 是否可以续租
+     */
+    renewFlag: number;
+    /**
+     * 租赁开始时间
+     */
+    startTime: string;
+    /**
+     * 合同的租赁状态0待生效1生效中2已到期3已退租
+     * 生效中，只能续签一次，续签后，续签的合同退租后，才可以退租
+     */
+    status: number;
+}
