@@ -172,38 +172,42 @@ export interface Rent {
     /**
      * 租赁合同id
      */
-    contractId: number;
+    contractId?: number;
     /**
      * 租赁合同名称
      */
-    contractName: string;
+    contractName?: string;
     /**
      * 租赁合同url
      */
-    contractUrl: string;
+    contractUrl?: string;
     /**
      * 信息录入时间
      */
-    createTime: string;
+    createTime?: string;
     /**
      * 租赁截止时间
      */
-    endTime: string;
+    endTime?: string;
     /**
      * 租赁主键
      */
-    id: number;
+    id?: number;
     /**
      * 楼宇名称
      */
-    name: string;
+    name?: string;
     /**
      * 租赁起始时间
      */
-    startTime: string;
+    startTime?: string;
     /**
      * 合同的租赁状态0待生效1生效中2已到期3已退租。
      * 生效中，只能续签一次，续签后，续签的合同退租后，才可以退租
      */
-    status: number;
+    status?: number;
+
+    buildingId?: string;
+    enterpriseId?: string;
+    type?: number
 }

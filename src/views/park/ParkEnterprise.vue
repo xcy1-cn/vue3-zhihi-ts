@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { delEnterpriseAPI, getEnterpriseListAPI } from '@/apis/enterprise';
+import { createRentAPI, delEnterpriseAPI, getEnterpriseListAPI, getRentBuildListAPI, uploadAPI } from '@/apis/enterprise';
 import type { Enterprise, EnterpriseListParams } from '@/types/enterprise';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, type FormRules, type UploadRawFile, type UploadRequestOptions } from 'element-plus';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -61,13 +61,97 @@ const delExterprise = (id: string) => {
 }
 
 const rentDialogVisible = ref(false)  // 是否显示添加合同弹框
+const buildList = ref<{ id: string, name: string }[]>([]) 
 // 打开
-const addRent = ()=>{
+const addRent = async (id: string)=>{
   rentDialogVisible.value = true
+  // 获取楼宇下拉列表
+  const res = await getRentBuildListAPI()
+  buildList.value = res.data
+  // 把企业id存入表单对象
+  rentForm.value.enterpriseId = id
 }
 // 关闭
 const closeDialog = ()=>{
   rentDialogVisible.value = false
+}
+
+const rentForm = ref<any>({
+  buildingId: undefined, // 楼宇id
+  contractId: undefined, // 合同id
+  contractUrl: '', // 合同Url
+  enterpriseId: undefined, // 企业名称
+  type: 0, // 合同类型
+  rentTime: [] // 合同时间
+})
+
+const rentRules = ref<FormRules>({
+  buildingId: [
+    { required: true, message: '请选择楼宇', trigger: 'change' }
+  ],
+  rentTime: [
+    { required: true, message: '请选择租赁日期', trigger: 'change' }
+  ],
+  contractId: [
+    { required: true, message: '请上传合同文件' }
+  ]
+}) 
+
+
+// 上传前验证
+const beforeUpload = (file: UploadRawFile) =>{
+  const allowImgType = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/msword'].includes(file.type)
+  const isLt5M = file.size / 1024 / 1024 < 5
+
+  if (!allowImgType) {
+    ElMessage.error('上传合同文件只能是 .doc, .pdf 格式!')
+  }
+  if (!isLt5M) {
+    ElMessage.error('上传合同文件大小不能超过 5MB!')
+  }
+  return allowImgType && isLt5M
+}
+
+// 上传合同
+const contractList = ref<any>([])
+const addForm = ref()
+const uploadHandle = async (fileData: UploadRequestOptions) =>{
+  // 1. 处理FormData
+  const { file } = fileData
+  const formData = new FormData()
+  formData.append('file', file)
+  formData.append('type', 'contract')
+  // 2. 上传并赋值
+  const res = await uploadAPI(formData)
+  const { id, url } = res.data
+  rentForm.value.contractId = id
+  rentForm.value.contractUrl = url
+  contractList.value.push({ name: file.name, url: url })
+  // 单独校验表单
+  addForm.value.validateField('contractId')
+}
+
+const confirmAdd = ()=>{
+  addForm.value.validate(async (valid: boolean) => {
+    if (valid) {
+      const { buildingId, contractId, contractUrl, enterpriseId, type } = rentForm.value
+      await createRentAPI({
+        buildingId, contractId, contractUrl, enterpriseId, type,
+        startTime: rentForm.value.rentTime[0],
+        endTime: rentForm.value.rentTime[1]
+      })
+      ElMessage.success({message: '添加合同成功'})
+      // 更新列表
+      getExterpriseList()
+      // 关闭弹框
+      rentDialogVisible.value = false
+      // 重置表单
+      addForm.value.resetFields()
+      rentForm.value.contractUrl = ''
+      rentForm.value.contractId = ''
+      contractList.value = []
+    }
+  })
 }
 </script>
 
@@ -91,7 +175,7 @@ const closeDialog = ()=>{
         <el-table-column align="center" label="联系电话" prop="contactNumber" />
         <el-table-column align="center" label="操作" width="350">
           <template #default="scope">
-            <el-button size="small" type="text" @click="addRent()">添加合同</el-button>
+            <el-button size="small" type="text" @click="addRent(scope.row.id)">添加合同</el-button>
             <el-button size="small" type="text">查看</el-button>
             <el-button size="small" type="text" @click="editRent(scope.row.id)">编辑</el-button>
             <el-button size="small" type="text" @click="delExterprise(scope.row.id)">删除</el-button>
@@ -105,11 +189,29 @@ const closeDialog = ()=>{
     </div>
   </div>
   <el-dialog title="添加合同" v-model="rentDialogVisible" width="580px" @close="closeDialog">
-    <!-- 表单区域 -->
-    <div class="form-container" />
+    <!-- 表单模版 -->
+    <div class="form-container">
+      <el-form ref="addForm" :model="rentForm" :rules="rentRules" label-position="top">
+        <el-form-item label="租赁楼宇" prop="buildingId">
+          <el-select v-model="rentForm.buildingId" placeholder="请选择">
+            <el-option v-for="item in buildList" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="租赁起止日期" prop="rentTime">
+          <el-date-picker v-model="rentForm.rentTime" type="daterange" range-separator="至" start-placeholder="开始日期"
+            end-placeholder="结束日期" value-format="YYYY-MM-DD" />
+        </el-form-item>
+        <el-form-item label="租赁合同" prop="contractId">
+          <el-upload action="#" :http-request="uploadHandle" :before-upload="beforeUpload" :file-list="contractList">
+            <el-button size="small" type="primary" plain>上传合同文件</el-button>
+            <div slot="tip" class="el-upload__tip">支持扩展名：.doc .pdf, 文件大小不超过5M</div>
+          </el-upload>
+        </el-form-item>
+      </el-form>
+    </div>
     <template #footer>
       <el-button size="small" @click="closeDialog">取 消</el-button>
-      <el-button size="small" type="primary">确 定</el-button>
+      <el-button size="small" type="primary" @click="confirmAdd">确 定</el-button>
     </template>
   </el-dialog>
 </template>

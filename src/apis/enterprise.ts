@@ -1,4 +1,4 @@
-import type { EnterpriseDetail, EnterpriseFile, EnterpriseListData, EnterpriseListParams, EnterpriseParams, Industry } from '@/types/enterprise'
+import type { EnterpriseDetail, EnterpriseFile, EnterpriseListData, EnterpriseListParams, EnterpriseParams, Industry, Rent } from '@/types/enterprise'
 import { request } from '@/utils/reuqest'
 
 /**
@@ -64,3 +64,22 @@ export const delEnterpriseAPI = (id: string) => {
   return request(`/park/enterprise/${id}`, 'DELETE')
 }
 
+
+/**
+ * 获取空置中楼宇列表（未租赁）
+ * @param {*}
+ * @returns
+ */
+export const getRentBuildListAPI = () => {
+  return request<{id: string, name: string}[]>('/park/rent/building')
+}
+
+
+/**
+ * 给当前企业添加合同
+ * @param {*} data
+ * @returns
+ */
+export const  createRentAPI = (data: Rent) => {
+  return request('/park/enterprise/rent', 'POST', data)
+}
