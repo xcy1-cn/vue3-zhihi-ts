@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { createRentAPI, delEnterpriseAPI, getEnterpriseListAPI, getRentBuildListAPI, getRentListAPI, uploadAPI } from '@/apis/enterprise';
+import { createRentAPI, delEnterpriseAPI, getEnterpriseListAPI, getRentBuildListAPI, getRentListAPI, outRentAPI, uploadAPI } from '@/apis/enterprise';
 import type { Enterprise, EnterpriseListParams } from '@/types/enterprise';
 import { ElMessage, ElMessageBox, type FormRules, type UploadRawFile, type UploadRequestOptions } from 'element-plus';
 import { ref } from 'vue';
@@ -147,7 +147,8 @@ const confirmAdd = ()=>{
       })
       ElMessage.success({message: '添加合同成功'})
       // 更新列表
-      getExterpriseList()
+      await getExterpriseList()
+      expandRowKeys.value = []
       // 关闭弹框
       rentDialogVisible.value = false
       // 重置表单
@@ -210,6 +211,31 @@ const formatStatus = (type: number) => {
   }
 };
 
+const outRent = (rentId: string, rowId: string) => {
+  ElMessageBox.confirm('确认退租吗?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(async () => {
+    // 1. 调用接口
+    await outRentAPI(rentId)
+    // 2. 重新拉取列表
+    await getExterpriseList()
+    expandRowKeys.value = []
+    
+
+    ElMessageBox({
+      type: 'success',
+      message: '退租成功!'
+    })
+  }).catch(() => {
+    ElMessage({
+      type: 'info',
+      message: '已取消删除'
+    })
+  })
+}
+
 </script>
 
 <template>
@@ -241,10 +267,11 @@ const formatStatus = (type: number) => {
                 </template>
               </el-table-column>
               <el-table-column align="center" label="操作" width="250">
-                <template #default>
+                <template #default="scope">
                   <el-button size="small" type="text">续租</el-button>
-                  <el-button size="small" type="text">退租</el-button>
-                  <el-button size="small" type="text">删除</el-button>
+                  <el-button size="small" type="text" :disabled="scope.row.status === 3"
+                    @click="outRent(scope.row.id, row.id)">退租</el-button>
+                  <el-button size="small" type="text" :disabled="!(scope.row.status === 3)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -257,7 +284,8 @@ const formatStatus = (type: number) => {
         <el-table-column align="center" label="操作" width="350">
           <template #default="scope">
             <el-button size="small" type="text" @click="addRent(scope.row.id)">添加合同</el-button>
-            <el-button size="small" type="text">查看</el-button>
+            <el-button size="small" type="text"
+              @click="$router.push(`/exterpriseDetail?id=${scope.row.id}`)">查看</el-button>
             <el-button size="small" type="text" @click="editRent(scope.row.id)">编辑</el-button>
             <el-button size="small" type="text" @click="delExterprise(scope.row.id)">删除</el-button>
           </template>

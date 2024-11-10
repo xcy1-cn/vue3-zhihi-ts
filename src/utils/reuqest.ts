@@ -58,4 +58,4 @@ const request = <T>(url: string, method: Method = 'get', submitData?: object) =>
   })
 }
 
-export { request }
+export { request, service }
