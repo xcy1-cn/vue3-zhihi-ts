@@ -19,3 +19,4 @@ export const loginAPI = (data: LoginParams) => {
 export const getProfileAPI = () => {
   return request<Profile>('/park/user/profile')
 }
+
