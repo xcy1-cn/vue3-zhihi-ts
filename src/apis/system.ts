@@ -43,3 +43,19 @@ export const getRoleUserAPI = (roleId: number) => {
 export const createRoleUserAPI = (data: RoleParams) => {
   return request('/park/sys/role', 'POST', data)
 }
+
+/**
+ * 更改角色
+ * @returns
+ */
+export const updateRoleAPI = (data: RoleParams) => {
+  return request('/park/sys/role', 'PUT', data)
+}
+
+/**
+ * 删除角色
+ * @returns
+ */
+export const delRoleUserAPI = (roleId: string) => {
+  return request(`/park/sys/role/${roleId}`, 'DELETE')
+}

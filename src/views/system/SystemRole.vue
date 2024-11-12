@@ -1,9 +1,15 @@
 <script setup lang="ts">
-import { getRoleDetailAPI, getRoleListAPI, getRoleUserAPI, getTreeListAPI } from '@/apis/system';
+import { delRoleUserAPI, getRoleDetailAPI, getRoleListAPI, getRoleUserAPI, getTreeListAPI } from '@/apis/system';
 import type { Role, RoleData, RoleUser } from '@/types/system';
-import { ref } from 'vue';
+import {  ref } from 'vue';
 import user from '@/assets/user.svg'
 import activeUser from '@/assets/user-active.svg'
+import router from '@/router';
+import { ElMessage, ElMessageBox } from 'element-plus';
+
+
+
+
 
 // 1. 获取角色列表
 const roleList = ref<Role[]>([])
@@ -74,6 +80,26 @@ const getRoleUserList = async (roleId: number) => {
   const res = await getRoleUserAPI(roleId)
   roleUserList.value = res.data.rows
 }
+
+const onCommand = (command: string, roldId: number)=>{
+  if (command === 'edit'){
+    router.push(`/roleAdd?id=${roldId}`)
+  } 
+  if (command === 'del'){
+    ElMessageBox.confirm('是否确认删除当前角色?', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }).then(async () => {
+      await delRoleUserAPI(roldId + '')
+      await getRoleList()
+      ElMessage({
+        type: 'success',
+        message: '删除成功!'
+      })
+    })
+  }
+}
 </script>
 
 <template>
@@ -86,14 +112,14 @@ const getRoleUserList = async (roleId: number) => {
           {{ item.roleName }}
         </div>
         <div class="more">
-          <el-dropdown>
+          <el-dropdown @command="onCommand($event, item.roleId!)">
             <span class="el-dropdown-link">
               <img src="@/assets/more.svg" class="icon" />
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item>编辑角色</el-dropdown-item>
-                <el-dropdown-item>删除</el-dropdown-item>
+                <el-dropdown-item command="edit">编辑角色</el-dropdown-item>
+                <el-dropdown-item command="del">删除</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

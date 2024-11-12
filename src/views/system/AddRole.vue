@@ -1,9 +1,33 @@
 <script setup lang="ts">
-import { createRoleUserAPI, getTreeListAPI } from '@/apis/system';
-import type { RoleData, RoleParams } from '@/types/system';
+import { createRoleUserAPI, getRoleDetailAPI, getTreeListAPI, updateRoleAPI } from '@/apis/system';
+import type { RoleData } from '@/types/system';
 import { ElMessage, ElTree } from 'element-plus';
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+
+// 0. 编辑缓存roleId
+const route = useRoute()
+const roldId = computed(() => {
+  return route.query.id as string
+})
+onMounted(() => {
+  // 如果有id，就是编辑角色
+  if (roldId.value) {
+    editRoleDetail()
+  }
+})
+const editRoleDetail = async () => {
+  const res = await getRoleDetailAPI(Number(roldId.value))
+  const { perms, remark, roleId, roleName } = res.data
+  // 回填基础表单
+  roleForm.value = { perms, remark, roleId, roleName }
+  // 回填Tree
+  treeRef.value!.forEach((tree, index) => {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    //@ts-expect-error
+    tree.setCheckedKeys(roleForm.value.perms[index])
+  })
+}
 
 
 const activeStep = ref(0)
@@ -27,6 +51,8 @@ const  increseStep = () => {
     // 当前是权限信息状态（每次默认重置为空，避免上一步返回数据累加）
     roleForm.value.perms = []
     treeRef.value!.forEach((tree: InstanceType<typeof ElTree>) => {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore
       roleForm.value.perms.push(tree.getCheckedKeys())
     })
     // 如果长度为零 没有选中任何东西（flat 扁平化数组）
@@ -51,7 +77,8 @@ const  increseStep = () => {
 const roleForm = ref<{
   roleName: string
   remark: string
-  perms: object[]
+  perms: number[]
+  roleId?: string
 }>({
   roleName: '',
   remark: '',
@@ -80,12 +107,20 @@ const diabledTreeRef = ref<InstanceType<typeof ElTree>[]>()
 
 const router = useRouter()
 const confirmAdd = async ()=>{
-  await createRoleUserAPI(
-    roleForm.value as RoleParams
-  )
+  // 编辑
+  if (roldId.value) {
+    await updateRoleAPI(roleForm.value)
+  } else {
+    // 添加
+    await createRoleUserAPI(
+      roleForm.value
+    )
+  }
+
+  
   ElMessage({
     type: 'success',
-    message: '添加角色成功'
+    message: `${roldId.value ? '编辑' : '新增'}角色成功`
   })
   router.back()
 }
@@ -151,7 +186,9 @@ const confirmAdd = async ()=>{
       <div class="btn-container">
         <el-button v-if="activeStep > 0" @click="decreseStep">上一步</el-button>
         <el-button v-if="activeStep < 2" type="primary" @click="increseStep">下一步</el-button>
-        <el-button v-if="activeStep === 2" type="primary" @click="confirmAdd">确认添加</el-button>
+        <el-button v-if="activeStep === 2" type="primary" @click="confirmAdd">{{
+  roldId ? '确认修改' : '确认添加'
+        }}</el-button>
       </div>
     </footer>
   </div>
