@@ -13,6 +13,7 @@ import './permission'
 
 import 'dayjs/locale/zh-cn'
 
+
 const app = createApp(App)
 
 app.use(ElementPlus, {
