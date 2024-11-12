@@ -54,3 +54,43 @@ export interface RoleDetail {
      */
     userTotal: number;
 }
+
+
+export interface RoleUserData {
+    rows: RoleUser[];
+    /**
+     * 当前角色下关联的用户数
+     */
+    total: number;
+}
+
+export interface RoleUser {
+    /**
+     * 主键id
+     */
+    id: number;
+    /**
+     * 员工姓名
+     */
+    name: string;
+    /**
+     * 账号名
+     */
+    userName: string;
+}
+
+
+export interface RoleParams {
+    /**
+     * 菜单/功能点权限信息
+     */
+    perms: Array<number[]>;
+    /**
+     * 角色描述
+     */
+    remark: string;
+    /**
+     * 角色名称
+     */
+    roleName: string;
+}

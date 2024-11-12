@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { getRoleDetailAPI, getRoleListAPI, getTreeListAPI } from '@/apis/system';
-import type { Role, RoleData } from '@/types/system';
+import { getRoleDetailAPI, getRoleListAPI, getRoleUserAPI, getTreeListAPI } from '@/apis/system';
+import type { Role, RoleData, RoleUser } from '@/types/system';
 import { ref } from 'vue';
 import user from '@/assets/user.svg'
 import activeUser from '@/assets/user-active.svg'
@@ -12,6 +12,7 @@ const getRoleList = async()=>{
   roleList.value = res.data
 
   getRoleDetail(roleList.value[0].roleId!)
+  getRoleUserList(roleList.value[0].roleId!)
 }
 getRoleList()
 
@@ -26,6 +27,7 @@ const changeRole = (idx: number) => {
   // console.log(roleId)
   if(roleId){
     getRoleDetail(roleId)
+    getRoleUserList(roleId)
   }
 }
 
@@ -61,6 +63,17 @@ const getRoleDetail = async (roleId: number) => {
     tree.setCheckedKeys(perms.value[index])
   })
 }
+
+// 6. tab切换
+const activeName = ref<'tree' | 'member'>('tree') // 默认打开tree
+
+// 7. 获取当前角色下的成员
+const roleUserList = ref<RoleUser[]>([])
+// 封装获取当前角色下的成员的方法
+const getRoleUserList = async (roleId: number) => {
+  const res = await getRoleUserAPI(roleId)
+  roleUserList.value = res.data.rows
+}
 </script>
 
 <template>
@@ -73,20 +86,45 @@ const getRoleDetail = async (roleId: number) => {
           {{ item.roleName }}
         </div>
         <div class="more">
-          <img src="@/assets/more.svg" class="icon" />
+          <el-dropdown>
+            <span class="el-dropdown-link">
+              <img src="@/assets/more.svg" class="icon" />
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item>编辑角色</el-dropdown-item>
+                <el-dropdown-item>删除</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </div>
-      <el-button class="addBtn" size="small">添加角色</el-button>
+      <el-button class="addBtn" size="small" @click="$router.push('/roleAdd')">
+        添加角色
+      </el-button>
     </div>
     <!-- 右侧权限和成员 -->
     <div class="right-wrapper">
-      <div class="tree-wrapper">
-        <div v-for="item in treeList" :key="item.id" class="tree-item">
-          <div class="tree-title"> {{ item.title }} </div>
-          <el-tree ref="treeRef" :data="item.children" node-key="id" :props="{ label: 'title' }" show-checkbox check-strictly
-            :default-expand-all="true" />
-        </div>
-      </div>
+      <el-tabs v-model="activeName">
+        <el-tab-pane label="功能权限" name="tree">
+          <div class="tree-wrapper">
+            <div v-for="item in treeList" :key="item.id" class="tree-item">
+              <div class="tree-title"> {{ item.title }} </div>
+              <el-tree ref="treeRef" :data="item.children" node-key="id" :props="{ label: 'title' }" show-checkbox
+                check-strictly :default-expand-all="true" />
+            </div>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane :label="`成员(${roleUserList.length})`" name="member">
+          <div class="user-wrapper">
+            <el-table :data="roleUserList">
+              <el-table-column type="index" width="250" label="序号" />
+              <el-table-column prop="name" label="员工姓名" />
+              <el-table-column prop="userName" label="登录账号" />
+            </el-table>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
     </div>
   </div>
 </template>
